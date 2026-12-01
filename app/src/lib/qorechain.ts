@@ -104,7 +104,7 @@ export async function fetchAddressBalances(address: string) {
     evmBalanceQor: null,
   };
 
-  if (address.startsWith("qore1")) {
+  if (address.startsWith("qor1") || address.startsWith("qore1")) {
     try {
       const res = await fetch(
         `${QORECHAIN_TESTNET.restUrl}/cosmos/bank/v1beta1/balances/${encodeURIComponent(address)}`,

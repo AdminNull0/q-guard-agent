@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  fetchAddressBalances,
+  fetchTestnetTelemetry,
+  signAndVerifyHybridIntent,
+} from "@/lib/qorechain";
+import {
   Activity,
   AlertTriangle,
   CheckCircle2,
@@ -40,7 +45,9 @@ interface ExecutionResult {
 export default function QGuardDashboard() {
   const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
   const [loadingTelemetry, setLoadingTelemetry] = useState(true);
-  const [lookupAddress, setLookupAddress] = useState("");
+  const [lookupAddress, setLookupAddress] = useState(
+    "qor15vu66t7uucqac92tphyedzwdm0gjs22js9txmc"
+  );
   const [balanceInfo, setBalanceInfo] = useState<{
     cosmosBalances: Array<{ denom: string; amount: string }>;
     evmBalanceQor: string | null;
@@ -65,12 +72,13 @@ export default function QGuardDashboard() {
   const loadTelemetry = useCallback(async (addr?: string) => {
     setLoadingTelemetry(true);
     try {
-      const qs = addr ? `?address=${encodeURIComponent(addr)}` : "";
-      const res = await fetch(`/api/telemetry${qs}`);
-      const data = await res.json();
-      setTelemetry(data.telemetry);
-      if (data.balances) {
-        setBalanceInfo(data.balances);
+      const [tel, bal] = await Promise.all([
+        fetchTestnetTelemetry(),
+        addr?.trim() ? fetchAddressBalances(addr.trim()) : Promise.resolve(null),
+      ]);
+      setTelemetry(tel);
+      if (bal) {
+        setBalanceInfo(bal);
       }
     } catch {
       // Handled via telemetry.healthy === false
@@ -80,42 +88,38 @@ export default function QGuardDashboard() {
   }, []);
 
   useEffect(() => {
-    loadTelemetry();
+    loadTelemetry("qor15vu66t7uucqac92tphyedzwdm0gjs22js9txmc");
   }, [loadTelemetry]);
 
   async function runAgentExecution(simulateQDayCompromise: boolean) {
     setExecuting(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/agent/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          intentText,
-          amountQor,
-          denom: "uqor",
-          simulateQDayCompromise,
-          rule: {
-            enabled: ruleEnabled,
-            maxPerTxQor,
-            dailyLimitQor,
-            spentTodayQor,
-            allowedDenoms: ["uqor"],
-            requirePqcHybrid,
-          },
-        }),
+      const data = signAndVerifyHybridIntent({
+        intentText,
+        amountQor,
+        denom: "uqor",
+        simulateQDayCompromise,
+        rule: {
+          enabled: ruleEnabled,
+          maxPerTxQor,
+          dailyLimitQor,
+          spentTodayQor,
+          allowedDenoms: ["uqor"],
+          requirePqcHybrid,
+        },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "Execution failed");
-      } else {
-        setResult(data);
-        if (data.hybridApproved) {
-          setSpentTodayQor((prev) => prev + amountQor);
-        }
+      setResult({
+        ...data,
+        policyEngine: "Q-Guard Fail-Closed SpendingRule v1",
+        pqcAlgorithm: "ML-DSA-87 (Dilithium-5) + secp256k1",
+        hashAlgorithm: "SHAKE-256",
+      });
+      if (data.hybridApproved) {
+        setSpentTodayQor((prev) => prev + amountQor);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Network error");
+      setErrorMsg(err instanceof Error ? err.message : "Execution error");
     } finally {
       setExecuting(false);
     }
@@ -283,6 +287,48 @@ export default function QGuardDashboard() {
                   : "0 uqor (or address not funded on qorechain-diana)"}
               </div>
             )}
+          </div>
+
+          {/* Verified On-Chain Proof */}
+          <div className="rounded-xl border border-emerald-500/30 bg-[var(--bg-surface)] p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-emerald-300">
+                Verified On-Chain Proof (qorechain-diana)
+              </h2>
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                PQC Verified
+              </span>
+            </div>
+            <div className="space-y-2 font-mono text-[11px] text-[var(--text-secondary)]">
+              <div>
+                <span className="text-slate-400">Agent Wallet:</span>{" "}
+                <span className="break-all text-slate-200">
+                  qor15vu66t7uucqac92tphyedzwdm0gjs22js9txmc
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400">PQC Key Reg (#11074212):</span>{" "}
+                <a
+                  href="https://dashboard.qorechain.io/explorer/tx/42EC3071C039D3975A596DBBA5A74CD29981A1D6EDAB3BCC89AA2B2E8C9B8DD8"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all text-emerald-300 underline decoration-emerald-500/40"
+                >
+                  42EC3071...8C9B8DD8
+                </a>
+              </div>
+              <div>
+                <span className="text-slate-400">Hybrid ML-DSA-87 Tx (#11074215):</span>{" "}
+                <a
+                  href="https://dashboard.qorechain.io/explorer/tx/C251F55B28C5C406C8972682E7FE337AC444A3E1040A0A83DE8D0D211FA06C1E"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all text-emerald-300 underline decoration-emerald-500/40"
+                >
+                  C251F55B...1FA06C1E
+                </a>
+              </div>
+            </div>
           </div>
         </section>
 
