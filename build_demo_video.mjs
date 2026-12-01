@@ -383,8 +383,9 @@ async function generateAudioAndSubs(scene) {
   const srtPath = path.join(WORK_DIR, `${scene.id}.srt`);
   execFileSync('python', [
     '-m', 'edge_tts',
-    '--voice', 'en-US-AvaMultilingualNeural',
-    '--rate=-1%',
+    '--voice', 'en-US-AndrewMultilingualNeural',
+    '--rate=-3%',
+    '--pitch=-4Hz',
     '--text', scene.text,
     '--write-media', mp3Path,
     '--write-subtitles', srtPath,
@@ -506,7 +507,7 @@ async function main() {
         '-i', rawWebm,
         '-i', mp3Path,
         '-vf', `subtitles=${scene.id}.srt:force_style='${subStyle}'`,
-        '-af', 'highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11',
+        '-af', 'highpass=f=65,equalizer=f=120:width_type=h:width=80:g=3,loudnorm=I=-16:TP=-1.5:LRA=11',
         '-c:v', 'libx264',
         '-pix_fmt', 'yuv420p',
         '-r', '30',
