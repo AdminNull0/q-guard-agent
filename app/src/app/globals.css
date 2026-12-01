@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: oklch(0.13 0.01 250);
+  --bg-surface: oklch(0.17 0.012 250);
+  --bg-elevated: oklch(0.21 0.014 250);
+  --border-subtle: oklch(0.28 0.015 250);
+  --text-primary: oklch(0.95 0.01 250);
+  --text-secondary: oklch(0.72 0.015 250);
+  --accent-emerald: oklch(0.72 0.16 162);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
