@@ -381,15 +381,23 @@ function getAudioDurationSec(mp3Path) {
 async function generateAudioAndSubs(scene) {
   const mp3Path = path.join(WORK_DIR, `${scene.id}.mp3`);
   const srtPath = path.join(WORK_DIR, `${scene.id}.srt`);
-  execFileSync('python', [
-    '-m', 'edge_tts',
-    '--voice', 'en-US-AndrewMultilingualNeural',
-    '--rate=-3%',
-    '--pitch=-4Hz',
-    '--text', scene.text,
-    '--write-media', mp3Path,
-    '--write-subtitles', srtPath,
-  ], { stdio: 'inherit' });
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      execFileSync('python', [
+        '-m', 'edge_tts',
+        '--voice', 'en-US-ChristopherNeural',
+        '--rate=-3%',
+        '--text', scene.text,
+        '--write-media', mp3Path,
+        '--write-subtitles', srtPath,
+      ], { stdio: 'inherit' });
+      break;
+    } catch (err) {
+      if (attempt === 3) throw err;
+      console.warn(`[retry ${attempt}] edge-tts for ${scene.id}`);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
   const duration = getAudioDurationSec(mp3Path);
   console.log(`[audio+srt] ${scene.id}: ${duration.toFixed(2)}s`);
   return { mp3Path, srtPath, duration };
