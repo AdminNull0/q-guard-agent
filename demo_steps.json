@@ -1,7 +1,0 @@
-[
-  { "action": "goto", "path": "/", "waitMs": 2500 },
-  { "action": "click", "selector": "button:has-text('Sign & Verify Hybrid')", "waitMs": 2500 },
-  { "action": "scroll", "y": 300, "waitMs": 2000 },
-  { "action": "click", "selector": "button:has-text('Q-Day Drill')", "waitMs": 3000 },
-  { "action": "scroll", "y": 400, "waitMs": 2000 }
-]
